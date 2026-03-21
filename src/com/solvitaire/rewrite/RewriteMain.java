@@ -20,7 +20,8 @@ public final class RewriteMain {
         RewriteVariant variant = detectVariant(inputPath);
         switch (variant) {
             case FREECELL -> printResult(com.solvitaire.freecellclean.FreeCellRewriteBridge.solve(inputPath));
-//            case KLONDIKE, SPIDER -> printResult(com.solvitaire.app.LegacyRewriteBridge.solve(inputPath));
+            case KLONDIKE -> printResult(KlondikeRewrite.solve(inputPath));
+            case SPIDER -> printResult(SpiderRewrite.solve(inputPath));
             case PYRAMID -> printResult(PyramidRewrite.solve(inputPath));
             case TRIPEAKS -> printResult(TriPeaksRewrite.solve(inputPath));
         }

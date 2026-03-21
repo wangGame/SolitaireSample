@@ -17,6 +17,11 @@ final class SpiderRewrite {
     private static final int COMPLETE_RUN_LENGTH = 13;
     private static final int MAX_SEARCH_DEPTH = 320;
     private static final int MAX_QUEUED_STATES = 2_000_000;
+    private static final int[] BEAM_WIDTHS = new int[]{2048};
+    private static final int STAGE_PRE_WIDTH = 384;
+    private static final int STAGE_POST_WIDTH = 96;
+    private static final int MAX_STAGE_DEPTH = 72;
+    private static final int FINAL_STOCKLESS_BEAM_WIDTH = 4096;
 
     private SpiderRewrite() {
     }
@@ -100,6 +105,220 @@ final class SpiderRewrite {
             return new SolveOutcome(true, render(initialSteps));
         }
 
+        SolveOutcome stagedOutcome = stagedDealSearch(initialState, initialSteps);
+        if (stagedOutcome.solved) {
+            return stagedOutcome;
+        }
+
+        for (int beamWidth : BEAM_WIDTHS) {
+            SolveOutcome beamOutcome = beamSearch(initialState, initialSteps, beamWidth);
+            if (beamOutcome.solved) {
+                return beamOutcome;
+            }
+        }
+
+        return prioritySearch(initialState, initialSteps);
+    }
+
+    private static SolveOutcome stagedDealSearch(SpiderState initialState, List<SolutionStep> initialSteps) {
+        List<Node> beam = new ArrayList<>();
+        beam.add(new Node(initialState, null, null, List.of(), 0, initialState.score(0)));
+        int stockRows = initialState.stock.length / TABLEAU_COUNT;
+        for (int stage = 0; stage < stockRows; stage++) {
+            List<Node> nextBeam = advanceToNextDeal(beam);
+            if (nextBeam.isEmpty()) {
+                return new SolveOutcome(false, List.of());
+            }
+            beam = nextBeam;
+            for (Node node : beam) {
+                if (node.state.isSolved()) {
+                    return new SolveOutcome(true, reconstruct(initialSteps, node));
+                }
+            }
+        }
+        return stocklessBeamSearch(beam, initialSteps, FINAL_STOCKLESS_BEAM_WIDTH);
+    }
+
+    private static List<Node> advanceToNextDeal(List<Node> starts) {
+        if (starts.isEmpty()) {
+            return List.of();
+        }
+
+        int stageStockSize = starts.get(0).state.stock.length;
+        Map<String, Integer> bestDepthByKey = new HashMap<>();
+        List<Node> beam = new ArrayList<>(starts);
+        for (Node start : starts) {
+            bestDepthByKey.put(start.state.key(), start.depth);
+        }
+
+        PriorityQueue<Node> completedStage = new PriorityQueue<>((left, right) -> {
+            int byPriority = Integer.compare(left.priority, right.priority);
+            if (byPriority != 0) {
+                return byPriority;
+            }
+            return Integer.compare(right.depth, left.depth);
+        });
+
+        for (int stageDepth = 0; stageDepth < MAX_STAGE_DEPTH && !beam.isEmpty(); stageDepth++) {
+            PriorityQueue<Node> nextBeam = new PriorityQueue<>((left, right) -> {
+                int byPriority = Integer.compare(left.priority, right.priority);
+                if (byPriority != 0) {
+                    return byPriority;
+                }
+                return Integer.compare(right.depth, left.depth);
+            });
+
+            for (Node node : beam) {
+                HashSet<String> emitted = new HashSet<>();
+                for (Move move : generateMoves(node.state)) {
+                    AppliedMove applied = applyMove(node.state, move);
+                    String key = applied.state.key();
+                    if (!emitted.add(key)) {
+                        continue;
+                    }
+
+                    int nextDepth = node.depth + 1;
+                    Integer knownDepth = bestDepthByKey.get(key);
+                    if (knownDepth != null && knownDepth <= nextDepth) {
+                        continue;
+                    }
+                    bestDepthByKey.put(key, nextDepth);
+
+                    Node nextNode = new Node(applied.state, node, move, applied.autoMoves, nextDepth, applied.state.score(nextDepth));
+                    if (applied.state.stock.length < stageStockSize) {
+                        completedStage.add(nextNode);
+                        if (completedStage.size() > STAGE_POST_WIDTH) {
+                            completedStage.poll();
+                        }
+                        continue;
+                    }
+
+                    nextBeam.add(nextNode);
+                    if (nextBeam.size() > STAGE_PRE_WIDTH) {
+                        nextBeam.poll();
+                    }
+                }
+            }
+
+            beam = drainDescending(nextBeam);
+        }
+
+        return drainDescending(completedStage);
+    }
+
+    private static SolveOutcome stocklessBeamSearch(List<Node> starts, List<SolutionStep> initialSteps, int beamWidth) {
+        if (starts.isEmpty()) {
+            return new SolveOutcome(false, List.of());
+        }
+
+        Map<String, Integer> bestDepthByKey = new HashMap<>();
+        List<Node> beam = new ArrayList<>(starts);
+        for (Node node : starts) {
+            bestDepthByKey.put(node.state.key(), node.depth);
+            if (node.state.isSolved()) {
+                return new SolveOutcome(true, reconstruct(initialSteps, node));
+            }
+        }
+
+        while (!beam.isEmpty()) {
+            PriorityQueue<Node> nextBeam = new PriorityQueue<>((left, right) -> {
+                int byPriority = Integer.compare(left.priority, right.priority);
+                if (byPriority != 0) {
+                    return byPriority;
+                }
+                return Integer.compare(right.depth, left.depth);
+            });
+
+            for (Node node : beam) {
+                if (node.depth >= MAX_SEARCH_DEPTH) {
+                    continue;
+                }
+
+                HashSet<String> emitted = new HashSet<>();
+                for (Move move : generateMoves(node.state)) {
+                    AppliedMove applied = applyMove(node.state, move);
+                    String key = applied.state.key();
+                    if (!emitted.add(key)) {
+                        continue;
+                    }
+
+                    int nextDepth = node.depth + 1;
+                    Integer knownDepth = bestDepthByKey.get(key);
+                    if (knownDepth != null && knownDepth <= nextDepth) {
+                        continue;
+                    }
+                    bestDepthByKey.put(key, nextDepth);
+
+                    Node nextNode = new Node(applied.state, node, move, applied.autoMoves, nextDepth, applied.state.score(nextDepth));
+                    if (applied.state.isSolved()) {
+                        return new SolveOutcome(true, reconstruct(initialSteps, nextNode));
+                    }
+                    nextBeam.add(nextNode);
+                    if (nextBeam.size() > beamWidth) {
+                        nextBeam.poll();
+                    }
+                }
+            }
+
+            beam = drainDescending(nextBeam);
+        }
+
+        return new SolveOutcome(false, List.of());
+    }
+
+    private static SolveOutcome beamSearch(SpiderState initialState, List<SolutionStep> initialSteps, int beamWidth) {
+        Map<String, Integer> bestDepthByKey = new HashMap<>();
+        List<Node> beam = new ArrayList<>();
+        Node root = new Node(initialState, null, null, List.of(), 0, initialState.score(0));
+        beam.add(root);
+        bestDepthByKey.put(initialState.key(), 0);
+
+        for (int depth = 0; depth < MAX_SEARCH_DEPTH; depth++) {
+            PriorityQueue<Node> nextBeam = new PriorityQueue<>((left, right) -> {
+                int byPriority = Integer.compare(left.priority, right.priority);
+                if (byPriority != 0) {
+                    return byPriority;
+                }
+                return Integer.compare(right.depth, left.depth);
+            });
+
+            for (Node node : beam) {
+                HashSet<String> emitted = new HashSet<>();
+                for (Move move : generateMoves(node.state)) {
+                    AppliedMove applied = applyMove(node.state, move);
+                    String key = applied.state.key();
+                    if (!emitted.add(key)) {
+                        continue;
+                    }
+
+                    int nextDepth = node.depth + 1;
+                    Integer knownDepth = bestDepthByKey.get(key);
+                    if (knownDepth != null && knownDepth <= nextDepth) {
+                        continue;
+                    }
+                    bestDepthByKey.put(key, nextDepth);
+
+                    Node nextNode = new Node(applied.state, node, move, applied.autoMoves, nextDepth, applied.state.score(nextDepth));
+                    if (applied.state.isSolved()) {
+                        return new SolveOutcome(true, reconstruct(initialSteps, nextNode));
+                    }
+                    nextBeam.add(nextNode);
+                    if (nextBeam.size() > beamWidth) {
+                        nextBeam.poll();
+                    }
+                }
+            }
+
+            if (nextBeam.isEmpty()) {
+                break;
+            }
+            beam = drainDescending(nextBeam);
+        }
+
+        return new SolveOutcome(false, List.of());
+    }
+
+    private static SolveOutcome prioritySearch(SpiderState initialState, List<SolutionStep> initialSteps) {
         Map<String, Integer> bestDepthByKey = new HashMap<>();
         PriorityQueue<Node> frontier = new PriorityQueue<>((left, right) -> {
             int byPriority = Integer.compare(right.priority, left.priority);
@@ -152,6 +371,21 @@ final class SpiderRewrite {
         return new SolveOutcome(false, List.of());
     }
 
+    private static List<Node> drainDescending(PriorityQueue<Node> queue) {
+        List<Node> nodes = new ArrayList<>(queue.size());
+        while (!queue.isEmpty()) {
+            nodes.add(queue.poll());
+        }
+        nodes.sort((left, right) -> {
+            int byPriority = Integer.compare(right.priority, left.priority);
+            if (byPriority != 0) {
+                return byPriority;
+            }
+            return Integer.compare(left.depth, right.depth);
+        });
+        return nodes;
+    }
+
     private static List<Move> generateMoves(SpiderState state) {
         List<ScoredMove> primary = new ArrayList<>();
         List<ScoredMove> fallback = new ArrayList<>();
@@ -201,26 +435,17 @@ final class SpiderRewrite {
         }
 
         if (state.stock.length >= TABLEAU_COUNT && noEmptyColumns(state.faceUp)) {
-            int drawScore = primary.isEmpty() ? 70 : 20;
+            int drawScore = primary.isEmpty() ? 140 : 90;
             fallback.add(new ScoredMove(Move.dealRow(), drawScore));
         }
 
         primary.sort((left, right) -> Integer.compare(right.score, left.score));
         fallback.sort((left, right) -> Integer.compare(right.score, left.score));
 
-        List<ScoredMove> selected = new ArrayList<>();
-        if (primary.isEmpty()) {
-            int count = Math.min(14, fallback.size());
-            for (int index = 0; index < count; index++) {
-                selected.add(fallback.get(index));
-            }
-        } else {
-            selected.addAll(primary);
-            int count = Math.min(10, fallback.size());
-            for (int index = 0; index < count; index++) {
-                selected.add(fallback.get(index));
-            }
-        }
+        List<ScoredMove> selected = new ArrayList<>(primary.size() + fallback.size());
+        selected.addAll(primary);
+        selected.addAll(fallback);
+        selected.sort((left, right) -> Integer.compare(right.score, left.score));
 
         List<Move> moves = new ArrayList<>(selected.size());
         for (ScoredMove scoredMove : selected) {
@@ -576,28 +801,40 @@ final class SpiderRewrite {
         }
 
         String key() {
-            String[] columns = new String[TABLEAU_COUNT];
-            for (int index = 0; index < TABLEAU_COUNT; index++) {
-                StringBuilder builder = new StringBuilder();
-                for (int card : hidden[index]) {
-                    builder.append(card).append(',');
-                }
-                builder.append('>');
-                for (int card : faceUp[index]) {
-                    builder.append(card).append(',');
-                }
-                columns[index] = builder.toString();
-            }
-            Arrays.sort(columns);
-
             StringBuilder builder = new StringBuilder(1024);
             builder.append(completedRuns).append('|');
             for (int card : stock) {
                 builder.append(card).append(',');
             }
             builder.append('|');
-            for (String column : columns) {
-                builder.append(column).append('|');
+            if (stock.length == 0) {
+                String[] columns = new String[TABLEAU_COUNT];
+                for (int index = 0; index < TABLEAU_COUNT; index++) {
+                    StringBuilder column = new StringBuilder();
+                    for (int card : hidden[index]) {
+                        column.append(card).append(',');
+                    }
+                    column.append('>');
+                    for (int card : faceUp[index]) {
+                        column.append(card).append(',');
+                    }
+                    columns[index] = column.toString();
+                }
+                Arrays.sort(columns);
+                for (String column : columns) {
+                    builder.append(column).append('|');
+                }
+            } else {
+                for (int index = 0; index < TABLEAU_COUNT; index++) {
+                    for (int card : hidden[index]) {
+                        builder.append(card).append(',');
+                    }
+                    builder.append('>');
+                    for (int card : faceUp[index]) {
+                        builder.append(card).append(',');
+                    }
+                    builder.append('|');
+                }
             }
             return builder.toString();
         }
