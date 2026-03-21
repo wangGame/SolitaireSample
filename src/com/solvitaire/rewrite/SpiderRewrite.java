@@ -17,6 +17,7 @@ final class SpiderRewrite {
     private static final int COMPLETE_RUN_LENGTH = 13;
     private static final int MAX_SEARCH_DEPTH = 320;
     private static final int MAX_QUEUED_STATES = 2_000_000;
+    private static final int MAX_GENERATED_MOVES = 64;
     private static final int[] BEAM_WIDTHS = new int[]{2048};
     private static final int MAX_STAGE_DEPTH = 72;
     private static final int UNKNOWN_CARD = 0;
@@ -24,7 +25,7 @@ final class SpiderRewrite {
     private static final int FAST_DFS_PRE_DEAL_BRANCH_LIMIT = 12;
     private static final int FAST_DFS_STOCKLESS_BRANCH_LIMIT = 18;
     private static final int FAST_DFS_MAX_VISITS = 300_000;
-    private static final long FAST_DFS_TIME_BUDGET_NANOS = 3_500_000_000L;
+    private static final long FAST_DFS_TIME_BUDGET_NANOS = 1_500_000_000L;
     private static final StageSearchConfig[] STAGE_SEARCH_CONFIGS = new StageSearchConfig[]{
         new StageSearchConfig(192, 48, 2048),
         new StageSearchConfig(384, 96, 4096)
@@ -104,10 +105,12 @@ final class SpiderRewrite {
 
     private static SolveOutcome search(ParsedDeal deal) {
         NormalizeResult normalized = normalize(
+            null,
             copyColumns(deal.hidden()),
             copyColumns(deal.faceUp()),
             Arrays.copyOf(deal.stock(), deal.stock().length),
-            0
+            0,
+            (1 << TABLEAU_COUNT) - 1
         );
         SpiderState initialState = normalized.state();
         List<SolutionStep> initialSteps = asSolutionSteps(normalized.autoMoves(), true);
@@ -652,16 +655,16 @@ final class SpiderRewrite {
 
     private static List<Move> generateStageMoves(SpiderState state, boolean preparingForDeal) {
         List<Move> ordered = generateLegacyOrderedMoves(state, preparingForDeal);
-        HashSet<String> seen = new HashSet<>();
+        HashSet<Long> seen = new HashSet<>();
         for (Move move : ordered) {
-            seen.add(move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count);
+            seen.add(moveSignature(move));
         }
         int appended = 0;
         for (Move move : generateMoves(state)) {
             if (appended >= STAGE_FALLBACK_TAIL) {
                 break;
             }
-            String key = move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count;
+            long key = moveSignature(move);
             if (seen.add(key)) {
                 ordered.add(move);
                 appended++;
@@ -674,7 +677,7 @@ final class SpiderRewrite {
     private static List<Move> generateLegacyOrderedMoves(SpiderState state, boolean preparingForDeal) {
         ColumnProfile[] profiles = buildProfiles(state);
         List<Move> moves = new ArrayList<>();
-        HashSet<String> seen = new HashSet<>();
+        HashSet<Long> seen = new HashSet<>();
         int emptyCount = countEmptyColumns(profiles);
 
         appendMatchingMoves(profiles, seen, moves);
@@ -701,7 +704,7 @@ final class SpiderRewrite {
         return moves;
     }
 
-    private static void appendMatchingMoves(ColumnProfile[] profiles, HashSet<String> seen, List<Move> moves) {
+    private static void appendMatchingMoves(ColumnProfile[] profiles, HashSet<Long> seen, List<Move> moves) {
         for (ColumnProfile source : profiles) {
             if (!source.hasTopRun()) {
                 continue;
@@ -741,7 +744,7 @@ final class SpiderRewrite {
         }
     }
 
-    private static void appendFromSpaceMoves(ColumnProfile[] profiles, HashSet<String> seen, List<Move> moves) {
+    private static void appendFromSpaceMoves(ColumnProfile[] profiles, HashSet<Long> seen, List<Move> moves) {
         for (ColumnProfile source : profiles) {
             if (!source.hasTopRun()) {
                 continue;
@@ -765,7 +768,7 @@ final class SpiderRewrite {
     private static void appendSplitJoinMoves(
         ColumnProfile[] profiles,
         LegacyMoveMode mode,
-        HashSet<String> seen,
+        HashSet<Long> seen,
         List<Move> moves
     ) {
         JoinMode joinMode = switch (mode) {
@@ -800,7 +803,7 @@ final class SpiderRewrite {
     private static void appendEmptySpaceMoves(
         ColumnProfile[] profiles,
         LegacyMoveMode mode,
-        HashSet<String> seen,
+        HashSet<Long> seen,
         List<Move> moves
     ) {
         JoinMode joinMode = switch (mode) {
@@ -842,8 +845,8 @@ final class SpiderRewrite {
         return Move.tableauToTableau(source.column, destination.column, startIndex, moveCount, source.topCard(), mode.priorityBonus);
     }
 
-    private static void appendMoveIfNew(HashSet<String> seen, List<Move> moves, Move move) {
-        String key = move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count;
+    private static void appendMoveIfNew(HashSet<Long> seen, List<Move> moves, Move move) {
+        long key = moveSignature(move);
         if (seen.add(key)) {
             moves.add(move);
         }
@@ -1028,6 +1031,15 @@ final class SpiderRewrite {
     private static List<Move> generateMoves(SpiderState state) {
         List<ScoredMove> primary = new ArrayList<>();
         List<ScoredMove> fallback = new ArrayList<>();
+        int[] destinationTopCards = new int[TABLEAU_COUNT];
+        int[] destinationSameSuitRuns = new int[TABLEAU_COUNT];
+        int[] destinationDescendingRuns = new int[TABLEAU_COUNT];
+        for (int column = 0; column < TABLEAU_COUNT; column++) {
+            int[] destinationFaceUp = state.faceUp[column];
+            destinationTopCards[column] = top(destinationFaceUp);
+            destinationSameSuitRuns[column] = sameSuitRunLength(destinationFaceUp);
+            destinationDescendingRuns[column] = descendingRunLength(destinationFaceUp);
+        }
 
         for (int source = 0; source < TABLEAU_COUNT; source++) {
             int[] sourceFaceUp = state.faceUp[source];
@@ -1035,8 +1047,15 @@ final class SpiderRewrite {
                 continue;
             }
 
+            boolean[] movableStarts = new boolean[sourceFaceUp.length];
+            movableStarts[sourceFaceUp.length - 1] = true;
+            for (int start = sourceFaceUp.length - 2; start >= 0; start--) {
+                movableStarts[start] = movableStarts[start + 1]
+                    && CardCodec.canBuildSpider(sourceFaceUp[start + 1], sourceFaceUp[start]);
+            }
+
             for (int start = sourceFaceUp.length - 1; start >= 0; start--) {
-                if (!isMovableSpiderRun(sourceFaceUp, start)) {
+                if (!movableStarts[start]) {
                     continue;
                 }
 
@@ -1048,7 +1067,7 @@ final class SpiderRewrite {
                         continue;
                     }
 
-                    int destinationTop = top(state.faceUp[destination]);
+                    int destinationTop = destinationTopCards[destination];
                     if (destinationTop == 0) {
                         int score = 60 + count * 10 + (revealsHidden ? 220 : 0);
                         if (count == 1 && !revealsHidden) {
@@ -1063,10 +1082,10 @@ final class SpiderRewrite {
 
                     int score = 120 + count * 10 + (revealsHidden ? 220 : 0);
                     if (CardCodec.sameSuit(movingCard, destinationTop)) {
-                        score += 100 + sameSuitRunLengthAfterAppend(state.faceUp[destination], sourceFaceUp, start) * 8;
+                        score += 100 + (count + destinationSameSuitRuns[destination]) * 8;
                         primary.add(new ScoredMove(Move.tableauToTableau(source, destination, start, count, movingCard), score));
                     } else {
-                        score += descendingRunLengthAfterAppend(state.faceUp[destination], sourceFaceUp, start) * 4;
+                        score += (count + destinationDescendingRuns[destination]) * 4;
                         fallback.add(new ScoredMove(Move.tableauToTableau(source, destination, start, count, movingCard), score));
                     }
                 }
@@ -1078,67 +1097,89 @@ final class SpiderRewrite {
             fallback.add(new ScoredMove(Move.dealRow(), drawScore));
         }
 
-        primary.sort((left, right) -> Integer.compare(right.score, left.score));
-        fallback.sort((left, right) -> Integer.compare(right.score, left.score));
-
         List<ScoredMove> selected = new ArrayList<>(primary.size() + fallback.size());
         selected.addAll(primary);
         selected.addAll(fallback);
         selected.sort((left, right) -> Integer.compare(right.score, left.score));
 
-        List<Move> moves = new ArrayList<>(selected.size());
-        for (ScoredMove scoredMove : selected) {
+        int moveCount = Math.min(selected.size(), MAX_GENERATED_MOVES);
+        List<Move> moves = new ArrayList<>(moveCount);
+        for (int index = 0; index < moveCount; index++) {
+            ScoredMove scoredMove = selected.get(index);
             moves.add(scoredMove.move);
         }
         return moves;
     }
 
     private static AppliedMove applyMove(SpiderState state, Move move) {
-        int[][] hidden = copyColumns(state.hidden);
-        int[][] faceUp = copyColumns(state.faceUp);
-        int[] stock = Arrays.copyOf(state.stock, state.stock.length);
+        int[][] hidden = state.hidden.clone();
+        int[][] faceUp = state.faceUp.clone();
+        int[] stock = state.stock;
         int completedRuns = state.completedRuns;
+        int touchedMask = 0;
 
         switch (move.kind) {
             case TABLEAU_TO_TABLEAU -> {
-                int[][] removed = splitSuffix(faceUp[move.source], move.startIndex);
-                faceUp[move.source] = removed[0];
-                faceUp[move.destination] = append(faceUp[move.destination], removed[1]);
+                int[] sourceColumn = faceUp[move.source];
+                int[] destinationColumn = faceUp[move.destination];
+                int[] moved = Arrays.copyOfRange(sourceColumn, move.startIndex, sourceColumn.length);
+                faceUp[move.source] = Arrays.copyOf(sourceColumn, move.startIndex);
+                faceUp[move.destination] = append(destinationColumn, moved);
+                touchedMask |= 1 << move.source;
+                touchedMask |= 1 << move.destination;
             }
             case DEAL_ROW -> {
-                int[] drawn = Arrays.copyOf(stock, TABLEAU_COUNT);
                 stock = Arrays.copyOfRange(stock, TABLEAU_COUNT, stock.length);
                 for (int column = 0; column < TABLEAU_COUNT; column++) {
-                    faceUp[column] = append(faceUp[column], new int[]{drawn[column]});
+                    faceUp[column] = appendCard(faceUp[column], state.stock[column]);
                 }
+                touchedMask = (1 << TABLEAU_COUNT) - 1;
             }
             case REMOVE_COMPLETED -> {
                 int[] column = faceUp[move.source];
                 faceUp[move.source] = Arrays.copyOf(column, column.length - COMPLETE_RUN_LENGTH);
                 completedRuns++;
+                touchedMask |= 1 << move.source;
             }
         }
 
-        NormalizeResult normalized = normalize(hidden, faceUp, stock, completedRuns);
+        NormalizeResult normalized = normalize(state, hidden, faceUp, stock, completedRuns, touchedMask);
         return new AppliedMove(normalized.state(), normalized.autoMoves());
     }
 
-    private static NormalizeResult normalize(int[][] hidden, int[][] faceUp, int[] stock, int completedRuns) {
+    private static NormalizeResult normalize(
+        SpiderState previousState,
+        int[][] hidden,
+        int[][] faceUp,
+        int[] stock,
+        int completedRuns,
+        int touchedMask
+    ) {
         List<Move> autoMoves = new ArrayList<>();
+        int pendingMask = touchedMask == 0 ? (1 << TABLEAU_COUNT) - 1 : touchedMask;
+        int dirtyMask = pendingMask;
         boolean changed;
         do {
             changed = false;
-            for (int column = 0; column < TABLEAU_COUNT; column++) {
+            int revealMask = pendingMask;
+            while (revealMask != 0) {
+                int column = Integer.numberOfTrailingZeros(revealMask);
+                revealMask &= revealMask - 1;
                 if (faceUp[column].length == 0 && hidden[column].length > 0) {
                     int revealIndex = hidden[column].length - 1;
                     int revealed = hidden[column][revealIndex];
                     hidden[column] = Arrays.copyOf(hidden[column], revealIndex);
                     faceUp[column] = new int[]{revealed};
                     changed = true;
+                    dirtyMask |= 1 << column;
                 }
             }
 
-            for (int column = 0; column < TABLEAU_COUNT; column++) {
+            int checkMask = pendingMask;
+            pendingMask = 0;
+            while (checkMask != 0) {
+                int column = Integer.numberOfTrailingZeros(checkMask);
+                checkMask &= checkMask - 1;
                 if (hasCompletedRun(faceUp[column])) {
                     faceUp[column] = Arrays.copyOf(faceUp[column], faceUp[column].length - COMPLETE_RUN_LENGTH);
                     completedRuns++;
@@ -1150,12 +1191,17 @@ final class SpiderRewrite {
                         faceUp[column] = new int[]{revealed};
                     }
                     changed = true;
+                    dirtyMask |= 1 << column;
+                    pendingMask |= 1 << column;
                     break;
                 }
             }
         } while (changed);
 
-        return new NormalizeResult(new SpiderState(hidden, faceUp, stock, completedRuns), autoMoves);
+        SpiderState nextState = previousState == null
+            ? new SpiderState(hidden, faceUp, stock, completedRuns)
+            : SpiderState.derive(previousState, hidden, faceUp, stock, completedRuns, dirtyMask);
+        return new NormalizeResult(nextState, autoMoves);
     }
 
     private static boolean hasCompletedRun(int[] cards) {
@@ -1316,6 +1362,12 @@ final class SpiderRewrite {
         return result;
     }
 
+    private static int[] appendCard(int[] cards, int card) {
+        int[] result = Arrays.copyOf(cards, cards.length + 1);
+        result[cards.length] = card;
+        return result;
+    }
+
     private static List<String> normalize(Path inputPath) throws IOException {
         List<String> raw = Files.readAllLines(inputPath, StandardCharsets.UTF_8);
         List<String> normalized = new ArrayList<>();
@@ -1397,6 +1449,19 @@ final class SpiderRewrite {
         return value;
     }
 
+    private static long moveSignature(Move move) {
+        long kind = move.kind.ordinal() & 0xFL;
+        long source = (move.source + 1L) & 0x1FL;
+        long destination = (move.destination + 1L) & 0x1FL;
+        long startIndex = (move.startIndex + 1L) & 0x3FL;
+        long count = (move.count + 1L) & 0x3FL;
+        return kind
+            | (source << 4)
+            | (destination << 9)
+            | (startIndex << 14)
+            | (count << 20);
+    }
+
     private static StateKey columnKey(int[] hidden, int[] faceUp) {
         long primary = 0x243f6a8885a308d3L;
         long secondary = 0x13198a2e03707344L;
@@ -1415,22 +1480,17 @@ final class SpiderRewrite {
         return new StateKey(finishHash(primary), finishHash(secondary));
     }
 
-    private static StateKey stateKey(int[][] hidden, int[][] faceUp, int[] stock, int completedRuns) {
+    private static StateKey stateKey(StateKey[] columnKeys, int stockLength, int completedRuns) {
         long primary = 0x6a09e667f3bcc909L;
         long secondary = 0xbb67ae8584caa73bL;
         primary = mixHash(primary, completedRuns);
-        secondary = mixHash(secondary, completedRuns * 97L + stock.length);
-        for (int card : stock) {
-            primary = mixHash(primary, card);
-            secondary = mixHash(secondary, card * 41L + 5L);
-        }
+        secondary = mixHash(secondary, completedRuns * 97L + stockLength);
+        primary = mixHash(primary, stockLength);
+        secondary = mixHash(secondary, stockLength * 41L + 5L);
         primary = mixHash(primary, -2L);
         secondary = mixHash(secondary, -2L);
-        if (stock.length == 0) {
-            StateKey[] columns = new StateKey[TABLEAU_COUNT];
-            for (int index = 0; index < TABLEAU_COUNT; index++) {
-                columns[index] = columnKey(hidden[index], faceUp[index]);
-            }
+        if (stockLength == 0) {
+            StateKey[] columns = columnKeys.clone();
             Arrays.sort(columns, (left, right) -> {
                 int byPrimary = Long.compare(left.primary(), right.primary());
                 if (byPrimary != 0) {
@@ -1445,8 +1505,7 @@ final class SpiderRewrite {
                 secondary = mixHash(secondary, column.primary());
             }
         } else {
-            for (int index = 0; index < TABLEAU_COUNT; index++) {
-                StateKey column = columnKey(hidden[index], faceUp[index]);
+            for (StateKey column : columnKeys) {
                 primary = mixHash(primary, column.primary());
                 primary = mixHash(primary, column.secondary());
                 secondary = mixHash(secondary, column.secondary());
@@ -1454,6 +1513,27 @@ final class SpiderRewrite {
             }
         }
         return new StateKey(finishHash(primary), finishHash(secondary));
+    }
+
+    private static int heuristicBase(
+        int stockLength,
+        int completedRuns,
+        int hiddenCards,
+        int emptyColumns,
+        int sameSuitRuns,
+        int descendingRuns
+    ) {
+        int emptyColumnValue = stockLength == 0 ? 120 : 25;
+        return completedRuns * 1200
+            - hiddenCards * 130
+            + emptyColumns * emptyColumnValue
+            + sameSuitRuns * 18
+            + descendingRuns * 6
+            - stockLength * 5;
+    }
+
+    private static boolean isEmptyColumn(int[] hidden, int[] faceUp) {
+        return hidden.length == 0 && faceUp.length == 0;
     }
 
     private static int heuristicBase(int[][] hidden, int[][] faceUp, int[] stock, int completedRuns) {
@@ -1469,13 +1549,49 @@ final class SpiderRewrite {
             sameSuitRuns += sameSuitRunLength(faceUp[column]);
             descendingRuns += descendingRunLength(faceUp[column]);
         }
-        int emptyColumnValue = stock.length == 0 ? 120 : 25;
-        return completedRuns * 1200
-            - hiddenCards * 130
-            + emptyColumns * emptyColumnValue
-            + sameSuitRuns * 18
-            + descendingRuns * 6
-            - stock.length * 5;
+        return heuristicBase(stock.length, completedRuns, hiddenCards, emptyColumns, sameSuitRuns, descendingRuns);
+    }
+
+    private static StateKey[] buildColumnKeys(int[][] hidden, int[][] faceUp) {
+        StateKey[] columnKeys = new StateKey[TABLEAU_COUNT];
+        for (int column = 0; column < TABLEAU_COUNT; column++) {
+            columnKeys[column] = columnKey(hidden[column], faceUp[column]);
+        }
+        return columnKeys;
+    }
+
+    private static int countHiddenCards(int[][] hidden) {
+        int total = 0;
+        for (int[] column : hidden) {
+            total += column.length;
+        }
+        return total;
+    }
+
+    private static int countEmptyColumns(int[][] hidden, int[][] faceUp) {
+        int total = 0;
+        for (int column = 0; column < TABLEAU_COUNT; column++) {
+            if (isEmptyColumn(hidden[column], faceUp[column])) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    private static int sumSameSuitRuns(int[][] faceUp) {
+        int total = 0;
+        for (int[] column : faceUp) {
+            total += sameSuitRunLength(column);
+        }
+        return total;
+    }
+
+    private static int sumDescendingRuns(int[][] faceUp) {
+        int total = 0;
+        for (int[] column : faceUp) {
+            total += descendingRunLength(column);
+        }
+        return total;
     }
 
     private record ParsedDeal(int[][] hidden, int[][] faceUp, int[] stock) {
@@ -1600,16 +1716,98 @@ final class SpiderRewrite {
         final int[][] faceUp;
         final int[] stock;
         final int completedRuns;
+        final StateKey[] columnKeys;
+        final int hiddenCards;
+        final int emptyColumns;
+        final int sameSuitRuns;
+        final int descendingRuns;
         final int heuristicBase;
         final StateKey stateKey;
 
         SpiderState(int[][] hidden, int[][] faceUp, int[] stock, int completedRuns) {
+            this(
+                hidden,
+                faceUp,
+                stock,
+                completedRuns,
+                buildColumnKeys(hidden, faceUp),
+                countHiddenCards(hidden),
+                countEmptyColumns(hidden, faceUp),
+                sumSameSuitRuns(faceUp),
+                sumDescendingRuns(faceUp)
+            );
+        }
+
+        private SpiderState(
+            int[][] hidden,
+            int[][] faceUp,
+            int[] stock,
+            int completedRuns,
+            StateKey[] columnKeys,
+            int hiddenCards,
+            int emptyColumns,
+            int sameSuitRuns,
+            int descendingRuns
+        ) {
             this.hidden = hidden;
             this.faceUp = faceUp;
             this.stock = stock;
             this.completedRuns = completedRuns;
-            this.heuristicBase = heuristicBase(hidden, faceUp, stock, completedRuns);
-            this.stateKey = stateKey(hidden, faceUp, stock, completedRuns);
+            this.columnKeys = columnKeys;
+            this.hiddenCards = hiddenCards;
+            this.emptyColumns = emptyColumns;
+            this.sameSuitRuns = sameSuitRuns;
+            this.descendingRuns = descendingRuns;
+            this.heuristicBase = heuristicBase(stock.length, completedRuns, hiddenCards, emptyColumns, sameSuitRuns, descendingRuns);
+            this.stateKey = stateKey(columnKeys, stock.length, completedRuns);
+        }
+
+        static SpiderState derive(
+            SpiderState previous,
+            int[][] hidden,
+            int[][] faceUp,
+            int[] stock,
+            int completedRuns,
+            int dirtyMask
+        ) {
+            StateKey[] columnKeys = previous.columnKeys.clone();
+            int hiddenCards = previous.hiddenCards;
+            int emptyColumns = previous.emptyColumns;
+            int sameSuitRuns = previous.sameSuitRuns;
+            int descendingRuns = previous.descendingRuns;
+
+            int mask = dirtyMask;
+            while (mask != 0) {
+                int column = Integer.numberOfTrailingZeros(mask);
+                mask &= mask - 1;
+
+                hiddenCards -= previous.hidden[column].length;
+                if (isEmptyColumn(previous.hidden[column], previous.faceUp[column])) {
+                    emptyColumns--;
+                }
+                sameSuitRuns -= sameSuitRunLength(previous.faceUp[column]);
+                descendingRuns -= descendingRunLength(previous.faceUp[column]);
+
+                hiddenCards += hidden[column].length;
+                if (isEmptyColumn(hidden[column], faceUp[column])) {
+                    emptyColumns++;
+                }
+                sameSuitRuns += sameSuitRunLength(faceUp[column]);
+                descendingRuns += descendingRunLength(faceUp[column]);
+                columnKeys[column] = columnKey(hidden[column], faceUp[column]);
+            }
+
+            return new SpiderState(
+                hidden,
+                faceUp,
+                stock,
+                completedRuns,
+                columnKeys,
+                hiddenCards,
+                emptyColumns,
+                sameSuitRuns,
+                descendingRuns
+            );
         }
 
         boolean isSolved() {
