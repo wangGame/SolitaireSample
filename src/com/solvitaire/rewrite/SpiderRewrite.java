@@ -22,6 +22,9 @@ final class SpiderRewrite {
     private static final int STAGE_POST_WIDTH = 96;
     private static final int MAX_STAGE_DEPTH = 72;
     private static final int FINAL_STOCKLESS_BEAM_WIDTH = 4096;
+    private static final int UNKNOWN_CARD = 0;
+    private static final int STAGE_FALLBACK_TAIL = 24;
+    private static final boolean ENABLE_LEGACY_MODE_PIPELINE = false;
 
     private SpiderRewrite() {
     }
@@ -105,9 +108,16 @@ final class SpiderRewrite {
             return new SolveOutcome(true, render(initialSteps));
         }
 
-        SolveOutcome stagedOutcome = stagedDealSearch(initialState, initialSteps);
-        if (stagedOutcome.solved) {
-            return stagedOutcome;
+        SolveOutcome genericStagedOutcome = genericStagedDealSearch(initialState, initialSteps);
+        if (genericStagedOutcome.solved) {
+            return genericStagedOutcome;
+        }
+
+        if (ENABLE_LEGACY_MODE_PIPELINE) {
+            SolveOutcome legacyStagedOutcome = stagedDealSearch(initialState, initialSteps);
+            if (legacyStagedOutcome.solved) {
+                return legacyStagedOutcome;
+            }
         }
 
         for (int beamWidth : BEAM_WIDTHS) {
@@ -139,7 +149,100 @@ final class SpiderRewrite {
         return stocklessBeamSearch(beam, initialSteps, FINAL_STOCKLESS_BEAM_WIDTH);
     }
 
+    private static SolveOutcome genericStagedDealSearch(SpiderState initialState, List<SolutionStep> initialSteps) {
+        List<Node> beam = new ArrayList<>();
+        beam.add(new Node(initialState, null, null, List.of(), 0, initialState.score(0)));
+        int stockRows = initialState.stock.length / TABLEAU_COUNT;
+        for (int stage = 0; stage < stockRows; stage++) {
+            List<Node> nextBeam = advanceToNextDealGeneric(beam);
+            if (nextBeam.isEmpty()) {
+                return new SolveOutcome(false, List.of());
+            }
+            beam = nextBeam;
+            for (Node node : beam) {
+                if (node.state.isSolved()) {
+                    return new SolveOutcome(true, reconstruct(initialSteps, node));
+                }
+            }
+        }
+        return stocklessBeamSearchGeneric(beam, initialSteps, FINAL_STOCKLESS_BEAM_WIDTH);
+    }
+
     private static List<Node> advanceToNextDeal(List<Node> starts) {
+        if (starts.isEmpty()) {
+            return List.of();
+        }
+
+        int stageStockSize = starts.get(0).state.stock.length;
+        Map<String, Integer> bestDepthByKey = new HashMap<>();
+        List<Node> beam = new ArrayList<>(starts);
+        for (Node start : starts) {
+            bestDepthByKey.put(start.state.key(), start.depth);
+        }
+
+        PriorityQueue<Node> completedStage = new PriorityQueue<>((left, right) -> {
+            int byPriority = Integer.compare(left.priority, right.priority);
+            if (byPriority != 0) {
+                return byPriority;
+            }
+            return Integer.compare(right.depth, left.depth);
+        });
+
+        for (int stageDepth = 0; stageDepth < MAX_STAGE_DEPTH && !beam.isEmpty(); stageDepth++) {
+            PriorityQueue<Node> nextBeam = new PriorityQueue<>((left, right) -> {
+                int byPriority = Integer.compare(left.priority, right.priority);
+                if (byPriority != 0) {
+                    return byPriority;
+                }
+                return Integer.compare(right.depth, left.depth);
+            });
+
+            for (Node node : beam) {
+                HashSet<String> emitted = new HashSet<>();
+                for (Move move : generateStageMoves(node.state, true)) {
+                    AppliedMove applied = applyMove(node.state, move);
+                    String key = applied.state.key();
+                    if (!emitted.add(key)) {
+                        continue;
+                    }
+
+                    int nextDepth = node.depth + 1;
+                    Integer knownDepth = bestDepthByKey.get(key);
+                    if (knownDepth != null && knownDepth <= nextDepth) {
+                        continue;
+                    }
+                    bestDepthByKey.put(key, nextDepth);
+
+                    Node nextNode = new Node(
+                        applied.state,
+                        node,
+                        move,
+                        applied.autoMoves,
+                        nextDepth,
+                        applied.state.score(nextDepth) + move.priorityBonus
+                    );
+                    if (applied.state.stock.length < stageStockSize) {
+                        completedStage.add(nextNode);
+                        if (completedStage.size() > STAGE_POST_WIDTH) {
+                            completedStage.poll();
+                        }
+                        continue;
+                    }
+
+                    nextBeam.add(nextNode);
+                    if (nextBeam.size() > STAGE_PRE_WIDTH) {
+                        nextBeam.poll();
+                    }
+                }
+            }
+
+            beam = drainDescending(nextBeam);
+        }
+
+        return drainDescending(completedStage);
+    }
+
+    private static List<Node> advanceToNextDealGeneric(List<Node> starts) {
         if (starts.isEmpty()) {
             return List.of();
         }
@@ -207,6 +310,73 @@ final class SpiderRewrite {
     }
 
     private static SolveOutcome stocklessBeamSearch(List<Node> starts, List<SolutionStep> initialSteps, int beamWidth) {
+        if (starts.isEmpty()) {
+            return new SolveOutcome(false, List.of());
+        }
+
+        Map<String, Integer> bestDepthByKey = new HashMap<>();
+        List<Node> beam = new ArrayList<>(starts);
+        for (Node node : starts) {
+            bestDepthByKey.put(node.state.key(), node.depth);
+            if (node.state.isSolved()) {
+                return new SolveOutcome(true, reconstruct(initialSteps, node));
+            }
+        }
+
+        while (!beam.isEmpty()) {
+            PriorityQueue<Node> nextBeam = new PriorityQueue<>((left, right) -> {
+                int byPriority = Integer.compare(left.priority, right.priority);
+                if (byPriority != 0) {
+                    return byPriority;
+                }
+                return Integer.compare(right.depth, left.depth);
+            });
+
+            for (Node node : beam) {
+                if (node.depth >= MAX_SEARCH_DEPTH) {
+                    continue;
+                }
+
+                HashSet<String> emitted = new HashSet<>();
+                for (Move move : generateStageMoves(node.state, false)) {
+                    AppliedMove applied = applyMove(node.state, move);
+                    String key = applied.state.key();
+                    if (!emitted.add(key)) {
+                        continue;
+                    }
+
+                    int nextDepth = node.depth + 1;
+                    Integer knownDepth = bestDepthByKey.get(key);
+                    if (knownDepth != null && knownDepth <= nextDepth) {
+                        continue;
+                    }
+                    bestDepthByKey.put(key, nextDepth);
+
+                    Node nextNode = new Node(
+                        applied.state,
+                        node,
+                        move,
+                        applied.autoMoves,
+                        nextDepth,
+                        applied.state.score(nextDepth) + move.priorityBonus
+                    );
+                    if (applied.state.isSolved()) {
+                        return new SolveOutcome(true, reconstruct(initialSteps, nextNode));
+                    }
+                    nextBeam.add(nextNode);
+                    if (nextBeam.size() > beamWidth) {
+                        nextBeam.poll();
+                    }
+                }
+            }
+
+            beam = drainDescending(nextBeam);
+        }
+
+        return new SolveOutcome(false, List.of());
+    }
+
+    private static SolveOutcome stocklessBeamSearchGeneric(List<Node> starts, List<SolutionStep> initialSteps, int beamWidth) {
         if (starts.isEmpty()) {
             return new SolveOutcome(false, List.of());
         }
@@ -384,6 +554,381 @@ final class SpiderRewrite {
             return Integer.compare(left.depth, right.depth);
         });
         return nodes;
+    }
+
+    private static List<Move> generateStageMoves(SpiderState state, boolean preparingForDeal) {
+        List<Move> ordered = generateLegacyOrderedMoves(state, preparingForDeal);
+        HashSet<String> seen = new HashSet<>();
+        for (Move move : ordered) {
+            seen.add(move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count);
+        }
+        int appended = 0;
+        for (Move move : generateMoves(state)) {
+            if (appended >= STAGE_FALLBACK_TAIL) {
+                break;
+            }
+            String key = move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count;
+            if (seen.add(key)) {
+                ordered.add(move);
+                appended++;
+            }
+        }
+        return ordered;
+    }
+
+    // This is a readable translation of the old SpiderSolver move-mode pipeline.
+    private static List<Move> generateLegacyOrderedMoves(SpiderState state, boolean preparingForDeal) {
+        ColumnProfile[] profiles = buildProfiles(state);
+        List<Move> moves = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        int emptyCount = countEmptyColumns(profiles);
+
+        appendMatchingMoves(profiles, seen, moves);
+        appendSplitJoinMoves(profiles, LegacyMoveMode.MATCH_DIFF, seen, moves);
+
+        if (emptyCount == 0) {
+            appendFromSpaceMoves(profiles, seen, moves);
+        } else {
+            appendEmptySpaceMoves(profiles, LegacyMoveMode.TO_SPACE, seen, moves);
+            appendEmptySpaceMoves(profiles, LegacyMoveMode.KING_TO_SPACE, seen, moves);
+        }
+
+        appendSplitJoinMoves(profiles, preparingForDeal ? LegacyMoveMode.SHIFT_FOR_DEAL : LegacyMoveMode.SHIFT, seen, moves);
+
+        if (preparingForDeal && state.stock.length >= TABLEAU_COUNT) {
+            if (emptyCount > 0) {
+                appendEmptySpaceMoves(profiles, LegacyMoveMode.TO_SPACE_FOR_DEAL, seen, moves);
+                appendEmptySpaceMoves(profiles, LegacyMoveMode.TO_SPACE_SINGLE, seen, moves);
+            } else {
+                appendMoveIfNew(seen, moves, Move.dealRow());
+            }
+        }
+
+        return moves;
+    }
+
+    private static void appendMatchingMoves(ColumnProfile[] profiles, HashSet<String> seen, List<Move> moves) {
+        for (ColumnProfile source : profiles) {
+            if (!source.hasTopRun()) {
+                continue;
+            }
+
+            ColumnProfile bestDestination = null;
+            int bestJoinCount = -1;
+            int bestCombinedRun = -1;
+            for (ColumnProfile destination : profiles) {
+                if (destination.column == source.column || destination.isEmpty()) {
+                    continue;
+                }
+
+                int joinCount = evaluateJoinFrom(destination, source, JoinMode.DIRECT_MATCH, false);
+                if (joinCount <= 0) {
+                    continue;
+                }
+                if (wouldBlockSuitCompletion(destination, source)) {
+                    continue;
+                }
+
+                int combinedRun = destination.topRunLength() + source.topRunLength();
+                if (combinedRun > bestCombinedRun) {
+                    bestCombinedRun = combinedRun;
+                    bestDestination = destination;
+                    bestJoinCount = joinCount;
+                }
+            }
+
+            if (bestDestination != null) {
+                appendMoveIfNew(
+                    seen,
+                    moves,
+                    buildMove(source, bestDestination, bestJoinCount, LegacyMoveMode.MATCHING)
+                );
+            }
+        }
+    }
+
+    private static void appendFromSpaceMoves(ColumnProfile[] profiles, HashSet<String> seen, List<Move> moves) {
+        for (ColumnProfile source : profiles) {
+            if (!source.hasTopRun()) {
+                continue;
+            }
+            for (ColumnProfile destination : profiles) {
+                if (destination.column == source.column || destination.isEmpty()) {
+                    continue;
+                }
+                int joinCount = evaluateJoinFrom(destination, source, JoinMode.FROM_SPACE, false);
+                if (joinCount < 0) {
+                    continue;
+                }
+                if (wouldBlockSuitCompletion(destination, source)) {
+                    continue;
+                }
+                appendMoveIfNew(seen, moves, buildMove(source, destination, joinCount, LegacyMoveMode.FROM_SPACE));
+            }
+        }
+    }
+
+    private static void appendSplitJoinMoves(
+        ColumnProfile[] profiles,
+        LegacyMoveMode mode,
+        HashSet<String> seen,
+        List<Move> moves
+    ) {
+        JoinMode joinMode = switch (mode) {
+            case MATCH_DIFF -> JoinMode.SPLIT_MATCH_DIFF;
+            case SHIFT, SHIFT_FOR_DEAL -> JoinMode.SPLIT_SHIFT;
+            default -> throw new IllegalArgumentException("Unsupported split mode: " + mode);
+        };
+
+        for (ColumnProfile source : profiles) {
+            if (!source.hasTopRun()) {
+                continue;
+            }
+            if (mode == LegacyMoveMode.SHIFT && blocksPreferredSuitBridge(source, profiles)) {
+                continue;
+            }
+            for (ColumnProfile destination : profiles) {
+                if (destination.column == source.column || destination.isEmpty()) {
+                    continue;
+                }
+                int joinCount = evaluateJoinFrom(destination, source, joinMode, false);
+                if (joinCount < 0) {
+                    continue;
+                }
+                if (wouldBlockSuitCompletion(destination, source)) {
+                    continue;
+                }
+                appendMoveIfNew(seen, moves, buildMove(source, destination, joinCount, mode));
+            }
+        }
+    }
+
+    private static void appendEmptySpaceMoves(
+        ColumnProfile[] profiles,
+        LegacyMoveMode mode,
+        HashSet<String> seen,
+        List<Move> moves
+    ) {
+        JoinMode joinMode = switch (mode) {
+            case TO_SPACE, KING_TO_SPACE, TO_SPACE_FOR_DEAL -> JoinMode.EMPTY_FULL_RUN;
+            case TO_SPACE_SINGLE -> JoinMode.EMPTY_SINGLE_CARD;
+            default -> throw new IllegalArgumentException("Unsupported empty-space mode: " + mode);
+        };
+
+        for (ColumnProfile source : profiles) {
+            if (!source.hasTopRun()) {
+                continue;
+            }
+            if (mode == LegacyMoveMode.TO_SPACE && CardCodec.rank(source.firstCardOfTopRun()) == 13) {
+                continue;
+            }
+            if (mode == LegacyMoveMode.KING_TO_SPACE && CardCodec.rank(source.firstCardOfTopRun()) != 13) {
+                continue;
+            }
+            if ((mode == LegacyMoveMode.TO_SPACE_FOR_DEAL || mode == LegacyMoveMode.TO_SPACE_SINGLE) && source.totalRunCount() < 2) {
+                continue;
+            }
+
+            ColumnProfile destination = firstEmptyDestination(profiles, source.column);
+            if (destination == null) {
+                return;
+            }
+
+            int joinCount = evaluateJoinFrom(destination, source, joinMode, false);
+            if (joinCount < 0) {
+                continue;
+            }
+            appendMoveIfNew(seen, moves, buildMove(source, destination, joinCount, mode));
+        }
+    }
+
+    private static Move buildMove(ColumnProfile source, ColumnProfile destination, int legacyJoinCount, LegacyMoveMode mode) {
+        int moveCount = legacyJoinCount == 0 ? source.topRunLength() : legacyJoinCount;
+        int startIndex = source.faceUp.length - moveCount;
+        return Move.tableauToTableau(source.column, destination.column, startIndex, moveCount, source.topCard(), mode.priorityBonus);
+    }
+
+    private static void appendMoveIfNew(HashSet<String> seen, List<Move> moves, Move move) {
+        String key = move.kind + ":" + move.source + ":" + move.destination + ":" + move.startIndex + ":" + move.count;
+        if (seen.add(key)) {
+            moves.add(move);
+        }
+    }
+
+    private static ColumnProfile[] buildProfiles(SpiderState state) {
+        ColumnProfile[] profiles = new ColumnProfile[TABLEAU_COUNT];
+        for (int column = 0; column < TABLEAU_COUNT; column++) {
+            int[] faceUp = state.faceUp[column];
+            List<VisibleRun> visibleRuns = new ArrayList<>();
+            if (faceUp.length > 0) {
+                int start = 0;
+                for (int index = 1; index < faceUp.length; index++) {
+                    if (!CardCodec.canBuildSpider(faceUp[index], faceUp[index - 1])) {
+                        visibleRuns.add(new VisibleRun(start, index - start));
+                        start = index;
+                    }
+                }
+                visibleRuns.add(new VisibleRun(start, faceUp.length - start));
+            }
+            profiles[column] = new ColumnProfile(column, state.hidden[column].length, faceUp, visibleRuns);
+        }
+        return profiles;
+    }
+
+    private static int countEmptyColumns(ColumnProfile[] profiles) {
+        int emptyCount = 0;
+        for (ColumnProfile profile : profiles) {
+            if (profile.isEmpty()) {
+                emptyCount++;
+            }
+        }
+        return emptyCount;
+    }
+
+    private static ColumnProfile firstEmptyDestination(ColumnProfile[] profiles, int sourceColumn) {
+        for (ColumnProfile profile : profiles) {
+            if (profile.column != sourceColumn && profile.isEmpty()) {
+                return profile;
+            }
+        }
+        return null;
+    }
+
+    private static int evaluateJoinFrom(
+        ColumnProfile destination,
+        ColumnProfile source,
+        JoinMode joinMode,
+        boolean exactMatchOnly
+    ) {
+        if (!source.hasTopRun()) {
+            return -1;
+        }
+
+        return switch (joinMode) {
+            case EMPTY_FULL_RUN -> {
+                if (!destination.isEmpty()) {
+                    yield -1;
+                }
+                yield source.topRunLength();
+            }
+            case EMPTY_SINGLE_CARD -> {
+                if (!destination.isEmpty()) {
+                    yield -1;
+                }
+                yield source.topRunLength() == 1 ? 0 : 1;
+            }
+            case DIRECT_MATCH -> {
+                int joinCount = evaluateJoin(destination, source, false, exactMatchOnly);
+                yield joinCount > 0 ? joinCount : -1;
+            }
+            case FROM_SPACE -> {
+                if (source.totalRunCount() != 1) {
+                    yield -1;
+                }
+                int directJoinCount = evaluateJoin(destination, source, false, exactMatchOnly);
+                if (directJoinCount > 0) {
+                    yield directJoinCount;
+                }
+                yield evaluateJoin(destination, source, true, exactMatchOnly) == 0 ? 0 : -1;
+            }
+            case SPLIT_MATCH_DIFF, SPLIT_SHIFT -> {
+                int splitJoinCount = evaluateJoin(destination, source, true, exactMatchOnly);
+                if (exactMatchOnly) {
+                    yield splitJoinCount;
+                }
+                if (splitJoinCount < 0 || splitJoinCount > 0 || source.totalRunCount() < 2) {
+                    yield -1;
+                }
+                int previousRunTop = source.previousRunTopCard();
+                int firstSourceCard = source.firstCardOfTopRun();
+                boolean bridgesPreviousRun = previousRunTop == firstSourceCard + 1;
+                if ((bridgesPreviousRun && joinMode == JoinMode.SPLIT_MATCH_DIFF)
+                    || (!bridgesPreviousRun && joinMode == JoinMode.SPLIT_SHIFT)) {
+                    yield -1;
+                }
+                yield 0;
+            }
+        };
+    }
+
+    private static int evaluateJoin(
+        ColumnProfile destination,
+        ColumnProfile source,
+        boolean allowSplit,
+        boolean allowPartialJoin
+    ) {
+        if (destination.isEmpty()) {
+            return -1;
+        }
+
+        int destinationTop = destination.topCard();
+        int sourceTop = source.topCard();
+        int joinCount;
+        if (!allowSplit) {
+            if (!CardCodec.sameSuit(destinationTop, sourceTop)) {
+                return -1;
+            }
+            joinCount = CardCodec.rank(destinationTop) - CardCodec.rank(sourceTop);
+            if (joinCount <= 0 || joinCount > source.topRunLength()) {
+                return -1;
+            }
+            if (!allowPartialJoin && joinCount + destination.topRunLength() <= source.topRunLength()) {
+                return -1;
+            }
+            return joinCount;
+        }
+
+        if (CardCodec.sameSuit(destinationTop, sourceTop)) {
+            return -1;
+        }
+        joinCount = CardCodec.rank(destinationTop) - CardCodec.rank(sourceTop);
+        if (joinCount <= 0 || joinCount > source.topRunLength()) {
+            return -1;
+        }
+        if (joinCount != source.topRunLength()) {
+            return allowPartialJoin ? joinCount : -1;
+        }
+        return 0;
+    }
+
+    private static boolean blocksPreferredSuitBridge(ColumnProfile source, ColumnProfile[] profiles) {
+        if (!source.hasTopRun()) {
+            return false;
+        }
+        int sourceFirst = source.firstCardOfTopRun();
+        if (CardCodec.rank(sourceFirst) == 13) {
+            return false;
+        }
+
+        int neededCard = sourceFirst + 1;
+        for (ColumnProfile other : profiles) {
+            if (other.column == source.column || other.totalRunCount() <= 1 || !other.hasTopRun()) {
+                continue;
+            }
+            if (CardCodec.rank(other.firstCardOfTopRun()) != CardCodec.rank(sourceFirst)) {
+                continue;
+            }
+
+            int previousTop = other.previousRunTopCard();
+            if (previousTop <= 0 || previousTop != neededCard) {
+                continue;
+            }
+
+            int sourcePreviousTop = source.previousRunTopCard();
+            int nextNeeded = other.firstCardOfTopRun() + 1;
+            if (sourcePreviousTop != nextNeeded || source.column > other.column) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean wouldBlockSuitCompletion(ColumnProfile destination, ColumnProfile source) {
+        if (destination.isEmpty() || !source.hasTopRun() || CardCodec.rank(source.topCard()) != 1) {
+            return false;
+        }
+        int combinedLength = destination.topRunLength() + source.topRunLength();
+        return destination.totalRunCount() + combinedLength >= 12 && destination.previousRunUnknown();
     }
 
     private static List<Move> generateMoves(SpiderState state) {
@@ -760,6 +1305,79 @@ final class SpiderRewrite {
     private record SolveOutcome(boolean solved, List<String> steps) {
     }
 
+    private enum JoinMode {
+        DIRECT_MATCH,
+        EMPTY_FULL_RUN,
+        FROM_SPACE,
+        SPLIT_MATCH_DIFF,
+        SPLIT_SHIFT,
+        EMPTY_SINGLE_CARD
+    }
+
+    // These names mirror the original SpiderSolver search buckets.
+    private enum LegacyMoveMode {
+        MATCHING(900),
+        MATCH_DIFF(700),
+        FROM_SPACE(520),
+        TO_SPACE(430),
+        KING_TO_SPACE(410),
+        SHIFT(280),
+        TO_SPACE_FOR_DEAL(220),
+        TO_SPACE_SINGLE(200),
+        SHIFT_FOR_DEAL(120);
+
+        final int priorityBonus;
+
+        LegacyMoveMode(int priorityBonus) {
+            this.priorityBonus = priorityBonus;
+        }
+    }
+
+    private record VisibleRun(int startIndex, int length) {
+        int topIndex() {
+            return this.startIndex + this.length - 1;
+        }
+    }
+
+    private record ColumnProfile(int column, int hiddenCount, int[] faceUp, List<VisibleRun> visibleRuns) {
+        boolean hasTopRun() {
+            return !this.visibleRuns.isEmpty();
+        }
+
+        boolean isEmpty() {
+            return this.hiddenCount == 0 && this.faceUp.length == 0;
+        }
+
+        int topRunLength() {
+            return this.hasTopRun() ? this.visibleRuns.get(this.visibleRuns.size() - 1).length : 0;
+        }
+
+        int totalRunCount() {
+            return this.visibleRuns.size() + (this.hiddenCount > 0 ? 1 : 0);
+        }
+
+        int firstCardOfTopRun() {
+            VisibleRun topRun = this.visibleRuns.get(this.visibleRuns.size() - 1);
+            return this.faceUp[topRun.startIndex];
+        }
+
+        int topCard() {
+            return this.faceUp[this.faceUp.length - 1];
+        }
+
+        int previousRunTopCard() {
+            if (this.visibleRuns.size() >= 2) {
+                VisibleRun previousRun = this.visibleRuns.get(this.visibleRuns.size() - 2);
+                return this.faceUp[previousRun.topIndex()];
+            }
+            return this.hiddenCount > 0 ? UNKNOWN_CARD : -1;
+        }
+
+        boolean previousRunUnknown() {
+            return this.visibleRuns.size() < 2 && this.hiddenCount > 0;
+        }
+    }
+
     private static final class SpiderState {
         final int[][] hidden;
         final int[][] faceUp;
@@ -853,26 +1471,32 @@ final class SpiderRewrite {
         final int startIndex;
         final int count;
         final int card;
+        final int priorityBonus;
 
-        private Move(MoveKind kind, int source, int destination, int startIndex, int count, int card) {
+        private Move(MoveKind kind, int source, int destination, int startIndex, int count, int card, int priorityBonus) {
             this.kind = kind;
             this.source = source;
             this.destination = destination;
             this.startIndex = startIndex;
             this.count = count;
             this.card = card;
+            this.priorityBonus = priorityBonus;
         }
 
         static Move tableauToTableau(int source, int destination, int startIndex, int count, int card) {
-            return new Move(MoveKind.TABLEAU_TO_TABLEAU, source, destination, startIndex, count, card);
+            return tableauToTableau(source, destination, startIndex, count, card, 0);
+        }
+
+        static Move tableauToTableau(int source, int destination, int startIndex, int count, int card, int priorityBonus) {
+            return new Move(MoveKind.TABLEAU_TO_TABLEAU, source, destination, startIndex, count, card, priorityBonus);
         }
 
         static Move dealRow() {
-            return new Move(MoveKind.DEAL_ROW, -1, -1, -1, TABLEAU_COUNT, 0);
+            return new Move(MoveKind.DEAL_ROW, -1, -1, -1, TABLEAU_COUNT, 0, 160);
         }
 
         static Move removeCompleted(int source) {
-            return new Move(MoveKind.REMOVE_COMPLETED, source, -1, -1, COMPLETE_RUN_LENGTH, 0);
+            return new Move(MoveKind.REMOVE_COMPLETED, source, -1, -1, COMPLETE_RUN_LENGTH, 0, 0);
         }
 
         String describe() {
