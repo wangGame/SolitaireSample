@@ -1,0 +1,8 @@
+spider
+6s,9s,4s,3s,Js,7s,Js,6s,7s,10s,
+2s,2s,Ks,8s,3s,4s,9s,As,5s,8s,
+5s,5s,8s,Js,2s,8s,5s,5s,9s,2s,
+10s,3s,6s,3s,Js,4s,Ks,6s,5s,As,
+10s,5s,6s,2s,Qs,Js,5s,8s,4s,2s,
+9s,3s,Qs,7s,
+10s,7s,4s,6s,6s,8s,2s,7s,3s,Js,10s,Qs,4s,Ks,Ks,2s,As,10s,4s,Qs,Qs,Qs,10s,Qs,As,Qs,As,10s,3s,Js,7s,7s,6s,Ks,4s,9s,9s,As,9s,7s,Ks,3s,Ks,Ks,8s,As,8s,As,9s,Js,

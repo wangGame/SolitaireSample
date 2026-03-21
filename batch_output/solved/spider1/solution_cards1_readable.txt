@@ -1,0 +1,140 @@
+variant=spider
+moves=137
+
+   0.	 move 1 card: Stack[0] -> Stack[5]
+   1.	 move 1 card: Stack[0] -> Stack[5]
+   2.	 move 1 card: Stack[1] -> Stack[5]
+   3.	 move 1 card: Stack[2] -> Stack[3]
+   4.	 move 1 card: Stack[4] -> Stack[0]
+   5.	 move 1 card: Stack[4] -> Stack[2]
+   6.	 move 2 cards: Stack[0] -> Stack[4]
+   7.	 move 1 card: Stack[0] -> Stack[5]
+   8.	 move 1 card: Stack[0] -> Stack[6]
+   9.	 move 1 card: Stack[0] -> Stack[5]
+  10.	 move 1 card: Stack[1] -> Stack[6]
+  11.	 move 1 card: Stack[1] -> Stack[9]
+  12.	 move 1 card: Stack[4] -> Stack[5] (split)
+  13.	 move 2 cards: Stack[4] -> Stack[6]
+  14.	 move 7 cards: Stack[5] -> Stack[2]
+  15.	 move 4 cards: Stack[6] -> Stack[9] (split)
+  16.	 move 1 card: Stack[8] -> Stack[2]
+  17.	 move 1 card: Stack[1] -> Stack[0]
+  18.	 deal a new row from Feed to all stacks
+  19.	 move 1 card: Stack[1] -> Stack[7]
+  20.	 move 1 card: Stack[1] -> Stack[6]
+  21.	 move 1 card: Stack[1] -> Stack[0]
+  22.	 move 1 card: Stack[3] -> Stack[8]
+  23.	 move 2 cards: Stack[3] -> Stack[7]
+  24.	 move 1 card: Stack[3] -> Stack[0]
+  25.	 move 1 card: Stack[4] -> Stack[6] (split)
+  26.	 move 1 card: Stack[4] -> Stack[2]
+  27.	 move 1 card: Stack[5] -> Stack[0]
+  28.	 move 4 cards: Stack[0] -> Stack[5]
+  29.	 move 2 cards: Stack[2] -> Stack[0]
+  30.	 move 2 cards: Stack[5] -> Stack[2] (split)
+  31.	 move 3 cards: Stack[5] -> Stack[6]
+  32.	 move 1 card: Stack[5] -> Stack[4]
+  33.	 move 1 card: Stack[3] -> Stack[5]
+  34.	 move 2 cards: Stack[4] -> Stack[3]
+  35.	 move 1 card: Stack[7] -> Stack[2] (split) (auto)
+  36.	 move 3 cards: Stack[0] -> Stack[2]
+  37.	 move 4 cards: Stack[2] -> Stack[8]
+  38.	 move 1 card: Stack[2] -> Stack[8]
+  39.	 move 1 card: Stack[2] -> Stack[7]
+  40.	 move 2 cards: Stack[5] -> Stack[8]
+  41.	 move 3 cards: Stack[3] -> Stack[5]
+  42.	 move 1 card: Stack[6] -> Stack[8] (split)
+  43.	 move 3 cards: Stack[6] -> Stack[5] (split)
+  44.	 move 3 cards: Stack[6] -> Stack[3]
+  45.	 move 1 card: Stack[6] -> Stack[5]
+  46.	 move 3 cards: Stack[7] -> Stack[8] (split) (auto)
+  47.	 move 1 card: Stack[8] -> Stack[2]
+  48.	 move 1 card: Stack[6] -> Stack[8]
+  49.	 move 4 cards: Stack[3] -> Stack[0]
+  50.	 move 1 card: Stack[7] -> Stack[3]
+  51.	 move 1 card: Stack[6] -> Stack[1]
+  52.	 move 1 card: Stack[7] -> Stack[4]
+  53.	 deal a new row from Feed to all stacks
+  54.	 move 1 card: Stack[0] -> Stack[8]
+  55.	 move 4 cards: Stack[0] -> Stack[7]
+  56.	 move 1 card: Stack[4] -> Stack[8]
+  57.	 move 1 card: Stack[6] -> Stack[3]
+  58.	 move 5 cards: Stack[7] -> Stack[1]
+  59.	 move 4 cards: Stack[8] -> Stack[3] (split)
+  60.	 move 1 card: Stack[9] -> Stack[6]
+  61.	 move 1 card: Stack[2] -> Stack[0]
+  62.	 deal a new row from Feed to all stacks
+  63.	 move 1 card: Stack[1] -> Stack[7]
+  64.	 move 1 card: Stack[4] -> Stack[1] (split)
+  65.	 move 2 cards: Stack[7] -> Stack[2]
+  66.	 move 3 cards: Stack[2] -> Stack[7]
+  67.	 move 1 card: Stack[2] -> Stack[7] (split)
+  68.	 move 5 cards: Stack[7] -> Stack[9]
+  69.	 move 1 card: Stack[5] -> Stack[7]
+  70.	 move 2 cards: Stack[7] -> Stack[0]
+  71.	 move 1 card: Stack[2] -> Stack[7]
+  72.	 move 2 cards: Stack[7] -> Stack[3]
+  73.	 move 1 card: Stack[4] -> Stack[7]
+  74.	 move 6 cards: Stack[9] -> Stack[1] (auto)
+  75.	 move 1 card: Stack[1] -> Stack[3]
+  76.	 move 4 cards: Stack[3] -> Stack[1]
+  77.	 move 6 cards: Stack[3] -> Stack[2]
+  78.	 move 3 cards: Stack[1] -> Stack[3] (split)
+  79.	 move 1 card: Stack[5] -> Stack[4]
+  80.	 move 3 cards: Stack[2] -> Stack[5] (split)
+  81.	 move 3 cards: Stack[3] -> Stack[2] (split)
+  82.	 move 10 cards: Stack[5] -> Stack[0] (split) (auto)
+  83.	 move 1 card: Stack[0] -> Stack[5]
+  84.	 move 2 cards: Stack[7] -> Stack[5]
+  85.	 move 1 card: Stack[6] -> Stack[0]
+  86.	 move 1 card: Stack[8] -> Stack[7]
+  87.	 move 1 card: Stack[1] -> Stack[8]
+  88.	 move 2 cards: Stack[8] -> Stack[1]
+  89.	 deal a new row from Feed to all stacks
+  90.	 move 1 card: Stack[1] -> Stack[3]
+  91.	 move 2 cards: Stack[1] -> Stack[3]
+  92.	 move 1 card: Stack[2] -> Stack[3]
+  93.	 move 2 cards: Stack[2] -> Stack[3] (split)
+  94.	 move 1 card: Stack[4] -> Stack[0]
+  95.	 move 7 cards: Stack[3] -> Stack[4]
+  96.	 move 2 cards: Stack[3] -> Stack[5]
+  97.	 move 8 cards: Stack[4] -> Stack[0]
+  98.	 move 3 cards: Stack[5] -> Stack[1]
+  99.	 move 1 card: Stack[6] -> Stack[3]
+ 100.	 move 2 cards: Stack[6] -> Stack[2]
+ 101.	 move 1 card: Stack[9] -> Stack[4]
+ 102.	 move 1 card: Stack[7] -> Stack[6]
+ 103.	 deal a new row from Feed to all stacks
+ 104.	 move 1 card: Stack[7] -> Stack[4]
+ 105.	 move 1 card: Stack[6] -> Stack[7]
+ 106.	 move 1 card: Stack[0] -> Stack[6]
+ 107.	 move 11 cards: Stack[0] -> Stack[6] (auto)
+ 108.	 move 2 cards: Stack[7] -> Stack[8]
+ 109.	 move 1 card: Stack[1] -> Stack[0]
+ 110.	 move 3 cards: Stack[1] -> Stack[8]
+ 111.	 move 1 card: Stack[4] -> Stack[8] (split)
+ 112.	 move 1 card: Stack[2] -> Stack[1]
+ 113.	 move 2 cards: Stack[2] -> Stack[8] (split)
+ 114.	 move 1 card: Stack[3] -> Stack[6]
+ 115.	 move 9 cards: Stack[8] -> Stack[3]
+ 116.	 move 1 card: Stack[1] -> Stack[8]
+ 117.	 move 1 card: Stack[5] -> Stack[1]
+ 118.	 move 7 cards: Stack[3] -> Stack[5] (split)
+ 119.	 move 11 cards: Stack[5] -> Stack[8] (auto)
+ 120.	 move 1 card: Stack[0] -> Stack[8]
+ 121.	 move 2 cards: Stack[8] -> Stack[2]
+ 122.	 move 1 card: Stack[1] -> Stack[8]
+ 123.	 move 1 card: Stack[9] -> Stack[0]
+ 124.	 move 1 card: Stack[6] -> Stack[9]
+ 125.	 move 2 cards: Stack[9] -> Stack[1]
+ 126.	 move 5 cards: Stack[2] -> Stack[9] (split)
+ 127.	 move 2 cards: Stack[4] -> Stack[2]
+ 128.	 move 11 cards: Stack[9] -> Stack[1] (auto)
+ 129.	 move 1 card: Stack[0] -> Stack[9]
+ 130.	 move 2 cards: Stack[9] -> Stack[0]
+ 131.	 move 1 card: Stack[9] -> Stack[2]
+ 132.	 move 2 cards: Stack[0] -> Stack[2]
+ 133.	 move 3 cards: Stack[3] -> Stack[9]
+ 134.	 move 4 cards: Stack[9] -> Stack[8]
+ 135.	 move 6 cards: Stack[2] -> Stack[9]
+ 136.	 move 7 cards: Stack[9] -> Stack[8] (auto)

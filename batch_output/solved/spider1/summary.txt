@@ -1,0 +1,9 @@
+variant=spider
+parameter=1
+requestedSolvedDeals=2
+acceptedSolvedDeals=2
+attempts=2
+firstSeed=1
+
+seed=1,moves=137,cards=cards1.txt,solution=solution_cards1.txt,readableSolution=solution_cards1_readable.txt
+seed=2,moves=127,cards=cards2.txt,solution=solution_cards2.txt,readableSolution=solution_cards2_readable.txt
