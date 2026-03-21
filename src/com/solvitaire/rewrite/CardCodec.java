@@ -35,10 +35,61 @@ final class CardCodec {
         return cardId / 100;
     }
 
+    static int suitIndex(int cardId) {
+        return suit(cardId) - 1;
+    }
+
+    static boolean isRed(int cardId) {
+        int suit = suit(cardId);
+        return suit == 2 || suit == 3;
+    }
+
+    static boolean sameColor(int left, int right) {
+        return isRed(left) == isRed(right);
+    }
+
+    static boolean sameSuit(int left, int right) {
+        return suit(left) == suit(right);
+    }
+
+    static boolean descendingByOne(int upperCard, int lowerCard) {
+        return upperCard > 0 && lowerCard > 0 && rank(upperCard) == rank(lowerCard) + 1;
+    }
+
+    static boolean canBuildKlondike(int movingCard, int destinationCard) {
+        return movingCard > 0
+            && destinationCard > 0
+            && descendingByOne(destinationCard, movingCard)
+            && !sameColor(movingCard, destinationCard);
+    }
+
+    static boolean canBuildSpider(int movingCard, int destinationCard) {
+        return movingCard > 0
+            && destinationCard > 0
+            && descendingByOne(destinationCard, movingCard);
+    }
+
+    static boolean sameSuitDescending(int upperCard, int lowerCard) {
+        return upperCard > 0
+            && lowerCard > 0
+            && sameSuit(upperCard, lowerCard)
+            && descendingByOne(upperCard, lowerCard);
+    }
+
     static boolean adjacentForTriPeaks(int left, int right) {
         int leftRank = rank(left) - 1;
         int rightRank = rank(right) - 1;
         return leftRank == (rightRank + 1) % 13 || rightRank == (leftRank + 1) % 13;
+    }
+
+    static String foundationLabel(int suitIndex) {
+        return switch (suitIndex) {
+            case 0 -> "S";
+            case 1 -> "H";
+            case 2 -> "D";
+            case 3 -> "C";
+            default -> throw new IllegalArgumentException("Invalid suit index: " + suitIndex);
+        };
     }
 
     private static String normalize(String token) {

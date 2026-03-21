@@ -1,0 +1,5 @@
+variant=klondike
+solved=false
+moves=0
+
+No solution found.

@@ -1,0 +1,52 @@
+variant=pyramid
+solved=true
+moves=48
+
+  0.	 remove 4s from Row 6[0] and 9d from Row 6[4]
+  1.	 remove 7s from Row 6[3] and 6s from Stock
+  2.	 remove 8c from Row 5[3] and 5d from Row 6[1]
+  3.	 remove 9c from Row 5[0] and 4h from Stock
+  4.	 remove Qh from Row 6[2] and Ac from Stock
+  5.	 remove Ks from Row 6[5]
+  6.	 remove 6c from Row 5[4] and 7c from Row 6[6]
+  7.	 draw 8h: Stock -> Waste
+  8.	 draw Ah: Stock -> Waste
+  9.	 draw 9s: Stock -> Waste
+ 10.	 draw 10c: Stock -> Waste
+ 11.	 remove Jc from Row 5[2] and 2s from Stock
+ 12.	 remove 10d from Row 5[1] and 3s from Stock
+ 13.	 draw 10s: Stock -> Waste
+ 14.	 draw 9h: Stock -> Waste
+ 15.	 draw 2h: Stock -> Waste
+ 16.	 draw 3h: Stock -> Waste
+ 17.	 remove Qs from Row 4[2] and Ad from Stock
+ 18.	 remove 6h from Row 4[1] and 7h from Stock
+ 19.	 remove 5c from Row 3[1] and 8s from Row 5[5]
+ 20.	 remove Js from Row 4[0] and 2d from Row 4[4]
+ 21.	 remove Kd from Row 3[0]
+ 22.	 draw 3d: Stock -> Waste
+ 23.	 draw 5h: Stock -> Waste
+ 24.	 remove 8d from Stock and 5h from Waste
+ 25.	 remove Kh from Stock
+ 26.	 remove 6d from Row 4[3] and 7d from Stock
+ 27.	 draw As: Stock -> Waste
+ 28.	 draw 5s: Stock -> Waste
+ 29.	 remove 3c from Row 2[0] and 10h from Stock
+ 30.	 draw Jh: Stock -> Waste
+ 31.	 recycle Waste back to Stock
+ 32.	 draw 8h: Stock -> Waste
+ 33.	 draw Ah: Stock -> Waste
+ 34.	 remove 4d from Row 3[2] and 9s from Stock
+ 35.	 draw 10c: Stock -> Waste
+ 36.	 draw 10s: Stock -> Waste
+ 37.	 remove 4c from Row 2[1] and 9h from Stock
+ 38.	 remove Jd from Row 3[3] and 2h from Stock
+ 39.	 remove 3h from Stock and 10s from Waste
+ 40.	 remove 3d from Stock and 10c from Waste
+ 41.	 remove Qc from Row 1[0] and As from Stock
+ 42.	 draw 5s: Stock -> Waste
+ 43.	 remove 2c from Row 2[2] and Jh from Stock
+ 44.	 remove Kc from Row 1[1]
+ 45.	 recycle Waste back to Stock
+ 46.	 draw 8h: Stock -> Waste
+ 47.	 remove Qd from Row 0[0] and Ah from Stock

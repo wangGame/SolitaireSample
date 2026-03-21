@@ -1,0 +1,110 @@
+variant=klondike
+solved=true
+moves=106
+
+  0.	 move 1 card: Tableau[4] -> Foundation[H]
+  1.	 deal next 3 cards from Stock
+  2.	 move 1 card: Waste -> Tableau[5]
+  3.	 move 1 card: Waste -> Foundation[C]
+  4.	 deal next 3 cards from Stock
+  5.	 deal next 3 cards from Stock
+  6.	 deal next 3 cards from Stock
+  7.	 deal next 3 cards from Stock
+  8.	 deal next 3 cards from Stock
+  9.	 deal next 3 cards from Stock
+ 10.	 deal next 3 cards from Stock
+ 11.	 recycle Waste back to Stock, then deal 3 cards
+ 12.	 deal next 3 cards from Stock
+ 13.	 deal next 3 cards from Stock
+ 14.	 move 1 card: Waste -> Tableau[2]
+ 15.	 move 1 card: Waste -> Foundation[C]
+ 16.	 deal next 3 cards from Stock
+ 17.	 deal next 3 cards from Stock
+ 18.	 deal next 3 cards from Stock
+ 19.	 move 1 card: Waste -> Tableau[0]
+ 20.	 move 1 card: Waste -> Tableau[3]
+ 21.	 deal next 3 cards from Stock
+ 22.	 move 1 card: Waste -> Foundation[H]
+ 23.	 move 2 cards: Tableau[3] -> Tableau[0]
+ 24.	 deal next 3 cards from Stock
+ 25.	 recycle Waste back to Stock, then deal 3 cards
+ 26.	 deal next 3 cards from Stock
+ 27.	 deal next 3 cards from Stock
+ 28.	 deal next 3 cards from Stock
+ 29.	 move 1 card: Waste -> Tableau[3]
+ 30.	 move 4 cards: Tableau[0] -> Tableau[3]
+ 31.	 move 6 cards: Tableau[3] -> Tableau[0]
+ 32.	 move 1 card: Tableau[6] -> Tableau[3]
+ 33.	 move 1 card: Tableau[6] -> Tableau[2]
+ 34.	 move 1 card: Tableau[6] -> Tableau[1]
+ 35.	 move 1 card: Tableau[6] -> Foundation[S]
+ 36.	 move 1 card: Tableau[4] -> Tableau[6]
+ 37.	 move 1 card: Tableau[4] -> Foundation[H]
+ 38.	 move 1 card: Waste -> Tableau[4]
+ 39.	 deal next 3 cards from Stock
+ 40.	 deal next 3 cards from Stock
+ 41.	 recycle Waste back to Stock, then deal 3 cards
+ 42.	 move 1 card: Waste -> Tableau[5]
+ 43.	 move 1 card: Waste -> Tableau[4]
+ 44.	 move 1 card: Waste -> Foundation[H]
+ 45.	 deal next 3 cards from Stock
+ 46.	 deal next 3 cards from Stock
+ 47.	 move 1 card: Waste -> Tableau[4]
+ 48.	 move 3 cards: Tableau[5] -> Tableau[4]
+ 49.	 move 1 card: Tableau[5] -> Foundation[C]
+ 50.	 move 1 card: Tableau[1] -> Foundation[C]
+ 51.	 move 1 card: Tableau[1] -> Foundation[H]
+ 52.	 move 1 card: Tableau[1] -> Tableau[4]
+ 53.	 move 2 cards: Tableau[6] -> Tableau[1]
+ 54.	 move 1 card: Tableau[6] -> Foundation[D]
+ 55.	 move 1 card: Tableau[5] -> Tableau[3]
+ 56.	 move 1 card: Tableau[5] -> Foundation[S]
+ 57.	 move 1 card: Tableau[4] -> Foundation[D]
+ 58.	 deal next 3 cards from Stock
+ 59.	 move 1 card: Waste -> Foundation[D]
+ 60.	 move 1 card: Tableau[4] -> Foundation[S]
+ 61.	 move 1 card: Tableau[4] -> Foundation[D]
+ 62.	 move 1 card: Tableau[4] -> Foundation[C]
+ 63.	 move 1 card: Waste -> Foundation[C]
+ 64.	 move 1 card: Tableau[6] -> Foundation[C]
+ 65.	 move 1 card: Tableau[0] -> Foundation[C]
+ 66.	 move 1 card: Waste -> Tableau[0]
+ 67.	 deal next 3 cards from Stock
+ 68.	 move 1 card: Waste -> Foundation[H]
+ 69.	 move 1 card: Waste -> Foundation[C]
+ 70.	 recycle Waste back to Stock, then deal 3 cards
+ 71.	 move 1 card: Waste -> Tableau[3]
+ 72.	 move 4 cards: Tableau[4] -> Tableau[3]
+ 73.	 move 1 card: Tableau[4] -> Foundation[D]
+ 74.	 move 1 card: Waste -> Foundation[S]
+ 75.	 move 1 card: Tableau[5] -> Foundation[S]
+ 76.	 deal next 3 cards from Stock
+ 77.	 move 1 card: Waste -> Foundation[S]
+ 78.	 move 1 card: Tableau[3] -> Foundation[D]
+ 79.	 move 1 card: Waste -> Foundation[D]
+ 80.	 move 1 card: Tableau[3] -> Foundation[S]
+ 81.	 move 1 card: Tableau[0] -> Foundation[S]
+ 82.	 move 1 card: Tableau[3] -> Foundation[D]
+ 83.	 move 1 card: Tableau[0] -> Foundation[D]
+ 84.	 move 1 card: Tableau[0] -> Foundation[C]
+ 85.	 move 5 cards: Tableau[3] -> Tableau[4]
+ 86.	 move 1 card: Tableau[3] -> Foundation[C]
+ 87.	 move 1 card: Tableau[5] -> Foundation[H]
+ 88.	 move 1 card: Waste -> Foundation[H]
+ 89.	 move 1 card: Waste -> Foundation[D]
+ 90.	 move 1 card: Tableau[0] -> Foundation[D]
+ 91.	 move 2 cards: Tableau[2] -> Tableau[0]
+ 92.	 move 1 card: Tableau[2] -> Foundation[C]
+ 93.	 move 1 card: Tableau[1] -> Foundation[D]
+ 94.	 move 1 card: Tableau[2] -> Foundation[D]
+ 95.	 move 1 card: Tableau[2] -> Foundation[H]
+ 96.	 move 1 card: Tableau[4] -> Foundation[S]
+ 97.	 move 1 card: Tableau[0] -> Foundation[S]
+ 98.	 move 1 card: Tableau[4] -> Foundation[H]
+ 99.	 move 1 card: Tableau[4] -> Foundation[S]
+100.	 move 1 card: Tableau[0] -> Foundation[H]
+101.	 move 1 card: Tableau[4] -> Foundation[H]
+102.	 move 1 card: Tableau[4] -> Foundation[C]
+103.	 move 1 card: Tableau[0] -> Foundation[S]
+104.	 move 1 card: Tableau[1] -> Foundation[S]
+105.	 move 1 card: Tableau[0] -> Foundation[H]

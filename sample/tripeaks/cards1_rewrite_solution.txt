@@ -1,0 +1,51 @@
+variant=tripeaks
+solved=true
+moves=47
+
+  0.	 move 3c from Row 3[5] -> Waste
+  1.	 move 4c from Row 3[6] -> Waste
+  2.	 move 5c from Row 3[7] -> Waste
+  3.	 draw Ac: Stock -> Waste
+  4.	 move Kh from Row 2[5] -> Waste
+  5.	 move Ah from Row 3[4] -> Waste
+  6.	 draw 4d: Stock -> Waste
+  7.	 move 3h from Row 2[6] -> Waste
+  8.	 draw 7s: Stock -> Waste
+  9.	 draw 3s: Stock -> Waste
+ 10.	 draw 10d: Stock -> Waste
+ 11.	 move 9d from Row 3[0] -> Waste
+ 12.	 move 10s from Row 3[8] -> Waste
+ 13.	 move Js from Row 3[2] -> Waste
+ 14.	 move Qd from Row 3[1] -> Waste
+ 15.	 move Kc from Row 2[0] -> Waste
+ 16.	 move As from Row 3[3] -> Waste
+ 17.	 move 2s from Row 2[7] -> Waste
+ 18.	 move Ad from Row 2[3] -> Waste
+ 19.	 draw 4s: Stock -> Waste
+ 20.	 move 5h from Row 1[6] -> Waste
+ 21.	 draw 10h: Stock -> Waste
+ 22.	 move 9s from Row 2[1] -> Waste
+ 23.	 draw 8h: Stock -> Waste
+ 24.	 draw 2c: Stock -> Waste
+ 25.	 draw Jh: Stock -> Waste
+ 26.	 move Qc from Row 2[4] -> Waste
+ 27.	 move Jc from Row 1[0] -> Waste
+ 28.	 move Qh from Row 3[9] -> Waste
+ 29.	 move Ks from Row 2[8] -> Waste
+ 30.	 draw 7d: Stock -> Waste
+ 31.	 draw 6d: Stock -> Waste
+ 32.	 move 5s from Row 2[2] -> Waste
+ 33.	 draw 8s: Stock -> Waste
+ 34.	 move 7h from Row 1[3] -> Waste
+ 35.	 draw 8d: Stock -> Waste
+ 36.	 move 7c from Row 1[4] -> Waste
+ 37.	 draw Qs: Stock -> Waste
+ 38.	 move Kd from Row 1[7] -> Waste
+ 39.	 draw 6c: Stock -> Waste
+ 40.	 move 5d from Row 1[1] -> Waste
+ 41.	 draw 3d: Stock -> Waste
+ 42.	 move 2d from Row 0[3] -> Waste
+ 43.	 draw 8c: Stock -> Waste
+ 44.	 move 9h from Row 0[6] -> Waste
+ 45.	 draw 10c: Stock -> Waste
+ 46.	 move Jd from Row 0[0] -> Waste

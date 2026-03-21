@@ -1,0 +1,8 @@
+spider
+2d,2s,3d,4h,Ad,9c,4s,Jc,10h,Ac,
+5d,Qs,6s,Ah,10d,9c,6c,Js,Ah,9s,
+10c,4d,2h,4d,6s,7h,8d,Kh,5h,10h,
+3s,9d,Kd,Jd,3c,Jc,Kd,8d,3d,5s,
+2c,Kc,3h,4h,Ks,Kc,Qd,6h,6c,Qd,
+2s,10s,10c,5d,
+Qh,5c,7h,Qh,9h,Js,Jh,2c,As,As,7d,6h,7c,8h,7s,Jd,Qc,3c,10d,Jh,7s,6d,8s,8s,2h,5s,9d,Qc,2d,Qs,8c,Kh,4c,9h,7d,6d,8h,4c,4s,5h,10s,Ac,9s,3h,5c,3s,Ks,7c,Ad,8c,

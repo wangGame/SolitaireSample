@@ -1,0 +1,50 @@
+variant=tripeaks
+solved=true
+moves=46
+
+  0.	 move 1 card: none -> Row 3[5]
+  1.	 move 1 card: none -> Row 3[6]
+  2.	 move 1 card: none -> Row 3[7]
+  3.	 special move: Stock -> Waste
+  4.	 move 1 card: none -> Row 2[5]
+  5.	 move 1 card: none -> Row 3[1]
+  6.	 move 1 card: none -> Row 3[2]
+  7.	 move 1 card: none -> Row 3[8]
+  8.	 move 1 card: none -> Row 3[0]
+  9.	 special move: Stock -> Waste
+ 10.	 move 1 card: none -> Row 2[6]
+ 11.	 move 1 card: none -> Row 2[7]
+ 12.	 move 1 card: none -> Row 3[3]
+ 13.	 move 1 card: none -> Row 2[0]
+ 14.	 move 1 card: none -> Row 3[4]
+ 15.	 special move: Stock -> Waste
+ 16.	 special move: Stock -> Waste
+ 17.	 special move: Stock -> Waste
+ 18.	 move 1 card: none -> Row 2[1]
+ 19.	 special move: Stock -> Waste
+ 20.	 move 1 card: none -> Row 2[2]
+ 21.	 special move: Stock -> Waste
+ 22.	 move 1 card: none -> Row 1[0]
+ 23.	 move 1 card: none -> Row 3[9]
+ 24.	 move 1 card: none -> Row 2[8]
+ 25.	 move 1 card: none -> Row 2[3]
+ 26.	 move 1 card: none -> Row 1[7]
+ 27.	 move 1 card: none -> Row 2[4]
+ 28.	 special move: Stock -> Waste
+ 29.	 move 1 card: none -> Row 1[3]
+ 30.	 special move: Stock -> Waste
+ 31.	 special move: Stock -> Waste
+ 32.	 special move: Stock -> Waste
+ 33.	 special move: Stock -> Waste
+ 34.	 move 1 card: none -> Row 1[1]
+ 35.	 special move: Stock -> Waste
+ 36.	 move 1 card: none -> Row 1[4]
+ 37.	 special move: Stock -> Waste
+ 38.	 special move: Stock -> Waste
+ 39.	 move 1 card: none -> Row 0[0]
+ 40.	 special move: Stock -> Waste
+ 41.	 move 1 card: none -> Row 1[6]
+ 42.	 special move: Stock -> Waste
+ 43.	 move 1 card: none -> Row 0[3]
+ 44.	 special move: Stock -> Waste
+ 45.	 move 1 card: none -> Row 0[6]
