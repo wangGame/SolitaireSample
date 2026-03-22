@@ -153,7 +153,7 @@ final class FreeCellState {
             if (source.length == 0) {
                 continue;
             }
-
+            //开始列
             int movable = movableRunLength(sourceIndex);
             for (int destinationIndex = 0; destinationIndex < tableau.length; destinationIndex++) {
                 if (destinationIndex == sourceIndex) {
@@ -376,7 +376,7 @@ final class FreeCellState {
         }
         return blockers;
     }
-
+    //是否可以接  数值+1  花色相同
     private int movableRunLength(int columnIndex) {
         int[] column = tableau[columnIndex];
         if (column.length == 0) {

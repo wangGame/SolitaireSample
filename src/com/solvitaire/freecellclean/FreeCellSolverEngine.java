@@ -10,6 +10,11 @@ import java.util.PriorityQueue;
 final class FreeCellSolverEngine {
     private static final int MAX_QUEUED_STATES = 2_000_000;
 
+    /**
+     *将当前牌局  变为一个类
+     * @param rawInitialState
+     * @return
+     */
     SolveResult solve(FreeCellState rawInitialState) {
         AppliedMoveResult initialNormalization = rawInitialState.normalize();
         FreeCellState initialState = initialNormalization.state();
@@ -40,6 +45,7 @@ final class FreeCellSolverEngine {
             SearchNode node = frontier.poll();
             String currentKey = node.state().canonicalKey();
             Integer bestDepth = bestDepthByKey.get(currentKey);
+            //当前状态的深度
             if (bestDepth != null && node.depth() > bestDepth) {
                 continue;
             }

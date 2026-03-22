@@ -11,12 +11,12 @@ public final class RewriteMain {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 1) {
-            System.err.println("Usage: java com.solvitaire.rewrite.RewriteMain <cards-file>");
-            System.exit(1);
-        }
+//        if (args.length != 1) {
+//            System.err.println("Usage: java com.solvitaire.rewrite.RewriteMain <cards-file>");
+//            System.exit(1);
+//        }
 
-        Path inputPath = Path.of(args[0]).toAbsolutePath();
+        Path inputPath = Path.of("sample/spider4/cards88.txt").toAbsolutePath();
         RewriteVariant variant = detectVariant(inputPath);
         switch (variant) {
             case FREECELL -> printResult(com.solvitaire.freecellclean.FreeCellRewriteBridge.solve(inputPath));

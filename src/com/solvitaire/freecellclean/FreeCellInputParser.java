@@ -27,12 +27,12 @@ final class FreeCellInputParser {
         if (normalizedLines.size() < rowCount + 1) {
             throw new IllegalArgumentException("Missing tableau rows in " + path);
         }
-
+        //不浪费空间的做法
         List<List<Integer>> columns = new ArrayList<>(8);
         for (int columnIndex = 0; columnIndex < 8; columnIndex++) {
             columns.add(new ArrayList<>(heights[columnIndex]));
         }
-
+        //第一行是名字
         for (int row = 0; row < rowCount; row++) {
             String[] tokens = normalizedLines.get(row + 1).split(",", -1);
             for (int columnIndex = 0; columnIndex < 8; columnIndex++) {
@@ -72,6 +72,7 @@ final class FreeCellInputParser {
         }
 
         validateDeck(tableau, freecells, foundations);
+        //初始化状态    状态通过数字吗类进行标识
         return new ParsedFreeCellDeal(path.toAbsolutePath(), new FreeCellState(tableau, freecells, foundations), normalizedLines);
     }
 
