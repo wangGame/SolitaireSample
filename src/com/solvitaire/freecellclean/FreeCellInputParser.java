@@ -11,18 +11,26 @@ import java.util.List;
 final class FreeCellInputParser {
     private static final int[] STANDARD_HEIGHTS = {7, 7, 7, 7, 6, 6, 6, 6};
 
+    /**
+     * 解析牌  然后生成最初的状态
+     * @param path
+     * @return
+     * @throws IOException
+     */
     ParsedFreeCellDeal parse(Path path) throws IOException {
+        //读出每一行
         List<String> normalizedLines = normalize(path);
         if (normalizedLines.isEmpty()) {
             throw new IllegalArgumentException("Input file is empty: " + path);
         }
-
+        //判断模式
         String header = normalizedLines.get(0);
         if (!header.toLowerCase().startsWith("freecell")) {
             throw new IllegalArgumentException("Expected freecell header, got: " + header);
         }
-
+        //判断高  每列的最大值
         int[] heights = parseHeights(header);
+        //最大值
         int rowCount = Arrays.stream(heights).max().orElse(0);
         if (normalizedLines.size() < rowCount + 1) {
             throw new IllegalArgumentException("Missing tableau rows in " + path);
@@ -34,7 +42,9 @@ final class FreeCellInputParser {
         }
         //第一行是名字
         for (int row = 0; row < rowCount; row++) {
+            //得到token
             String[] tokens = normalizedLines.get(row + 1).split(",", -1);
+
             for (int columnIndex = 0; columnIndex < 8; columnIndex++) {
                 boolean expectsCard = heights[columnIndex] > row;
                 String token = columnIndex < tokens.length ? tokens[columnIndex].trim() : "";
@@ -117,7 +127,7 @@ final class FreeCellInputParser {
         }
     }
 
-    private void parseFoundations(String line, int[] foundations) {
+        private void parseFoundations(String line, int[] foundations) {
         String[] tokens = line.split(",", -1);
         for (String token : tokens) {
             int card = CardCodec.parse(token);

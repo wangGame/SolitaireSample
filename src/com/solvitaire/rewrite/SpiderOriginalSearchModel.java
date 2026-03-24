@@ -101,17 +101,16 @@ final class SpiderOriginalSearchModel {
         }
 
         int enteredComplexity = frame.complexity() + delta;
-        int gate = stageGate(frame, tuning);
+        int gate = stageGate(frame, tuning, pressure + rewardedColumnsAfterDeal);
         boolean allowed = enteredComplexity <= -gate;
         return new StageWindow(delta, gate, enteredComplexity, allowed, allowed ? "stage gate passes" : "stage gate blocks recursion");
     }
 
-    static int stageGate(SearchFrame frame, SearchTuning tuning) {
+    static int stageGate(SearchFrame frame, SearchTuning tuning, int pressure) {
         int stageIndex = frame.progressIndex() - 1;
         if (stageIndex < 0 || stageIndex >= tuning.stageGateBase().length) {
             return tuning.minStageGate();
         }
-        int pressure = frame.sameSuitPressure();
         int gate = (int) (tuning.stageGateBase()[stageIndex] + pressure * tuning.stageGateSlope()[stageIndex]);
         return Math.max(gate, tuning.minStageGate());
     }

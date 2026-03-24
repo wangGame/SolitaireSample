@@ -29,6 +29,7 @@ final class CardCodec {
         return suitBase(suitToken) + rankValue(rankToken);
     }
 
+    //suit * 100 + rank
     static int rank(int cardId) {
         return cardId % 100;
     }
@@ -42,7 +43,20 @@ final class CardCodec {
         return suit == 1 || suit == 2;
     }
 
+    /**
+     * 可以连接
+     * @param movingCard 移动
+     * @param destinationCard 目标
+     * @return
+     */
     static boolean canStack(int movingCard, int destinationCard) {
+        /**
+         * 边界校验
+         *
+         * 数值连续
+         *
+         * 花色不同
+         */
         return movingCard > 0
             && destinationCard > 0
             && rank(movingCard) + 1 == rank(destinationCard)
@@ -87,6 +101,11 @@ final class CardCodec {
         };
     }
 
+    /**
+     * 2-a
+     * @param token
+     * @return
+     */
     private static int rankValue(String token) {
         return switch (token) {
             case "a" -> 1;
@@ -103,6 +122,11 @@ final class CardCodec {
         };
     }
 
+    /**
+     * 黑红美方
+     * @param suitToken
+     * @return
+     */
     private static int suitBase(char suitToken) {
         return switch (suitToken) {
             case 's' -> 100;
